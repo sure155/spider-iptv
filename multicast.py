@@ -15,15 +15,9 @@ from urllib.parse import urlparse
 from mysql.connector import pooling
 from requests.exceptions import RequestException
 
-# 创建连接池
-connection_pool = mysql.connector.pooling.MySQLConnectionPool(
-    pool_name="iptv_pool",
-    pool_size=10,
-    host='192.168.199.119',
-    user='iptv',
-    password='iptv',
-    database='iptv'
-)
+# 创建连接池（收敛到 config，可用环境变量覆盖）
+from config import make_pool, quake_token
+connection_pool = make_pool(pool_size=10)
 
 def process_channels(data_list):
     # 获取当前时间
@@ -110,7 +104,7 @@ def multicast_udpxy():
     T = tools.Tools()
     # 调用360网络测绘接口
     api_url="https://quake.360.net/api/v3/search/quake_service"
-    api_token="你自己https://quake.360.net的token"
+    api_token = quake_token() or "你自己https://quake.360.net的token"
     
     try:
         # 从连接池获取连接
@@ -315,7 +309,7 @@ def multicast_channel():
             str_udpxy = ''
             str_city = ''
             for i, udpxy in enumerate(ip_list):
-                if udpxy is None and udpxy == "":
+                if not udpxy:
                     continue
                 # 查询酒店源数量
                 query_sql = f"SELECT count(*) FROM iptv_channels WHERE url like %s and sign = {sign};"

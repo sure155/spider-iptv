@@ -25,6 +25,8 @@ from urllib.parse import urlparse
 from concurrent.futures import ThreadPoolExecutor
 from mysql.connector import pooling
 from requests.exceptions import RequestException
+from fractions import Fraction
+
 socket.setdefaulttimeout(5.0)
 
 class Tools (object) :
@@ -162,8 +164,11 @@ class Tools (object) :
                     height = 0
                 # 提取帧速率
                 frame = stream.get('r_frame_rate')
-                if frame != '0/0' and frame != '':
-                    frame = eval(frame)
+                if frame not in ('0/0', '', None):
+                    try:
+                        frame = float(Fraction(frame))
+                    except Exception:
+                        frame = 0.0
                 else:
                     frame = 0.0
             if width == 0 or height == 0 or frame == 0.0:
@@ -225,15 +230,15 @@ class Tools (object) :
         try:
             # 测试或超时时长/秒
             delay = 10
-            # 构建FFmpeg命令
-            ffmpeg_command = f"ffmpeg -i {url} -t {delay} -f null -"
+            # 构建FFmpeg命令（使用 list 参数，避免 shell 注入）
+            ffmpeg_command = ['ffmpeg', '-i', url, '-t', str(delay), '-f', 'null', '-']
             
             # 执行FFmpeg命令并捕获输出
-            process = subprocess.Popen(ffmpeg_command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            process = subprocess.Popen(ffmpeg_command, shell=False, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             stdout, stderr = process.communicate(timeout=20)
             
             # 从FFmpeg输出中提取下载速度
-            output_str = stderr.decode("utf-8")
+            output_str = stderr.decode("utf-8", errors="ignore")
             # print(f"{url} output_str: {output_str}")
             match = re.findall(r'speed=(.*?)x', output_str)
             speed_mbps = 0.00

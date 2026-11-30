@@ -21,15 +21,9 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 # 获取工具类
 T = tools.Tools()
 
-# 创建连接池
-connection_pool = mysql.connector.pooling.MySQLConnectionPool(
-    pool_name="iptv_pool",
-    pool_size=10,
-    host='192.168.199.119',
-    user='iptv',
-    password='iptv',
-    database='iptv'
-)
+# 创建连接池（收敛到 config，可用环境变量覆盖）
+from config import make_pool
+connection_pool = make_pool(pool_size=10)
 
 def process_hotels(data_list):
     # 获取当前时间
@@ -92,7 +86,8 @@ def hotel_channels(ip, port):
     cursor = cnx.cursor()
     
     data_list = []
-
+    seen_keys = set()
+    
     # 生成数据格式
     url = "http://" + ip_port + "/iptv/live/1000.json?key=txiptv"
 
@@ -116,9 +111,10 @@ def hotel_channels(ip, port):
                 # 解析地址
                 m3u8_link = "http://" + ip_port + item['url']
                 data_info = (name, m3u8_link)
-                if not any(info[:2] == data_info[:2] for info in data_list):
+                if data_info not in seen_keys:
                     # 将数据添加到列表
                     data_list.append(data_info)
+                    seen_keys.add(data_info)
         return data_list
     except (requests.Timeout, requests.RequestException, KeyError) as e:
         print(f"{current_time} 请求超时或异常：{url}")
@@ -437,6 +433,7 @@ def spider_sources():
             timeout_cnt = 0
             # 初始化集合数据
             data_list = []
+            seen_keys = set()
 
             # 生成数据格式
             while page <= page_count and number < counts:
@@ -497,9 +494,10 @@ def spider_sources():
                                 # 获取频道名称
                                 m3u8_name = category[0]
                                 data_info = (m3u8_name, m3u8_link)
-                                if not any(info[:2] == data_info[:2] for info in data_list):
+                                if data_info not in seen_keys:
                                     # 将数据添加到列表
                                     data_list.append((m3u8_name, m3u8_link, category_type, 0.00, sign))
+                                    seen_keys.add(data_info)
                                     # print(f"{current_time} 第{number+1}条数据，频道名称：{m3u8_name}，频道类型: {category_type}，频道地址: {m3u8_link}")
                                     number += 1
                                 else: 
@@ -624,6 +622,7 @@ def parse_hotels():
                 
                 number = 0
                 data_list = []
+                seen_keys = set()
                 source_name = "无效IP和端口"
                 index = 0
                 error_cnt = 0
@@ -671,9 +670,10 @@ def parse_hotels():
                                 sum_speed += speed
                         else:
                             speed = round(sum_speed/(3 - error_cnt), 2)
-                        if valid_count == 0 and not any(info[:2] == data_info[:2] for info in data_list):
+                        if valid_count == 0 and data_info not in seen_keys:
                             # 将数据添加到列表
                             data_list.append((m3u8_name, m3u8_link, category_type, speed, sign))
+                            seen_keys.add(data_info)
                             print(f"{current_time} 第{index}条数据有效，频道名称：{m3u8_name}，频道类型: {category_type}，频道地址: {m3u8_link}，播放速度: {speed} Mbps")
                             number += 1
                         else: 
