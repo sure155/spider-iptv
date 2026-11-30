@@ -1,13 +1,16 @@
 import tools
 import requests
-import mysql.connector
+import pymysql
 from datetime import datetime
 from bs4 import BeautifulSoup
-from mysql.connector import pooling
 
-# 创建连接池（收敛到 config，可用环境变量覆盖）
-from config import make_pool
-connection_pool = make_pool(pool_size=5)
+# 创建连接（收敛到 config，可用环境变量覆盖）
+from config import get_connection
+
+
+def get_cnx():
+    return get_connection()
+
 
 def source_download():
     # 获取当前时间
@@ -16,7 +19,7 @@ def source_download():
     T = tools.Tools()
     # 资源池
     # https://m3u.ibert.me/
-    
+
     # 定义下载文件地址列表
     file_urls = [
         ['https://m3u.ibert.me/txt/o_s_cn_cgtn.txt', 'source/download/o_s_cn_cgtn.txt'],
@@ -28,7 +31,7 @@ def source_download():
         ['http://github.taoiptv.com/https://raw.githubusercontent.com/Tzwcard/ChinaTelecom-GuangdongIPTV-RTP-List/master/GuangdongIPTV_rtp_hd.m3u', 'source/multicast/广东-电信-239.77.1.m3u']
     ]
     # https://live.metshop.top/huyayqk.m3u?url=https://live.metshop.top
-    
+
     for urls in file_urls:
         try:
             file_source = urls[0]
@@ -42,10 +45,11 @@ def source_download():
             print(f"{current_time} 文件地址：{file_path}，下载成功！")
             if file_path.endswith('.m3u'):
                 file_path = T.convertToTxt(file_path)
-            
+
         except Exception as e:
             print(f"{current_time} 文件地址：{file_path}，下载失败:", str(e))
             continue
+
 
 def sichuan_multicast():
     # 获取当前时间
@@ -74,7 +78,7 @@ def sichuan_multicast():
         rows_even = table.find_all('tr', class_="even")
         rows_odd = table.find_all('tr', class_="odd")
         raw_list = rows_even + rows_odd
-        
+
         result_txt = ''
         # 循环处理每个结果<tr>标签
         for result_tr in raw_list:
@@ -88,34 +92,36 @@ def sichuan_multicast():
             if '画中画' in name or '单音轨' in name:
                 continue
             result_txt += f"{name},rtp://{ip_port}\n"
-        
+
         with open(file_path, 'w') as f:
             f.write(result_txt)
         print(f"IPTV数据文件已生成：{file_path}")
+
 
 def clear_channels():
     # 获取当前时间
     current_time = datetime.now()
     # 获取工具类
     T = tools.Tools()
-    
+
     try:
-        # 从连接池获取连接
-        cnx = connection_pool.get_connection()
+        # 获取连接
+        cnx = get_cnx()
         # 创建游标对象
         cursor = cnx.cursor()
-        
+
         # 删除频道信息
         clear_channels = "TRUNCATE table iptv_channels;"
         cursor.execute(clear_channels)
         cnx.commit()
-        
-    except mysql.connector.Error as e:
+
+    except pymysql.Error as e:
         print(f"{current_time} 执行数据库操作时, 发生异常: {str(e)}")
     finally:
         # 关闭游标和连接
         cursor.close()
         cnx.close()
+
 
 def main_function():
     # 获取当前时间
@@ -125,7 +131,7 @@ def main_function():
     hour = current_time.hour
     try:
         print(f"{current_time} IPTV频道信息处理，主程序执行开始")
-        
+
         # 每周六下载资源
         if weekday == 6:
             print(f"{current_time} 当前时间：周{weekday}，执行资源下载")
@@ -135,14 +141,14 @@ def main_function():
             sichuan_multicast()
         else:
             print(f"{current_time} 当前时间：周{weekday}，不执行资源下载")
-            
+
         # 清理频道信息
         clear_channels()
         print(f"{current_time} IPTV频道历史信息清除完成，后续增量处理开始")
-        
+
     except Exception as e:
         print(f"发生了其他异常: {e}")
 
+
 # 执行主程序函数
 main_function()
-

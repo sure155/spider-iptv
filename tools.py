@@ -17,13 +17,12 @@ import m3u8
 import json
 import requests
 import subprocess
-import mysql.connector
+import pymysql
 from ftplib import FTP, error_perm, error_temp
 from datetime import datetime
 from bs4 import BeautifulSoup
 from urllib.parse import urlparse
 from concurrent.futures import ThreadPoolExecutor
-from mysql.connector import pooling
 from requests.exceptions import RequestException
 from fractions import Fraction
 

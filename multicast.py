@@ -8,11 +8,10 @@ import subprocess
 import tools
 import urllib.parse
 import urllib.request
-import mysql.connector
+import pymysql
 from bs4 import BeautifulSoup
 from datetime import datetime
 from urllib.parse import urlparse
-from mysql.connector import pooling
 from requests.exceptions import RequestException
 
 # 创建连接池（收敛到 config，可用环境变量覆盖）
@@ -35,7 +34,7 @@ def process_channels(data_list):
         cursor.executemany(insert_sql, data_list)
         cnx.commit()
         print(f"{current_time} 共 {line_count} 行数据, 批量地址入库提交成功")
-    except mysql.connector.Error as e:
+    except pymysql.Error as e:
         print(f"{current_time} 共 {line_count} 行数据, 插入数据时发生异常: {str(e)}")
     finally:
         # 关闭游标和连接
@@ -64,7 +63,7 @@ def process_udpxys(flag, data_list):
         cursor.executemany(process_sql, data_list)
         cnx.commit()
         print(f"{current_time} 共 {line_count} 行数据, {process_type}提交成功")
-    except mysql.connector.Error as e:
+    except pymysql.Error as e:
         print(f"{current_time} 共 {line_count} 行数据, {process_type}时发生异常: {str(e)}")
     finally:
         # 关闭游标和连接
@@ -90,7 +89,7 @@ def process_multicast(data_list):
         cursor.executemany(process_sql, data_list)
         cnx.commit()
         print(f"{current_time} 共 {line_count} 行数据, {process_type}提交成功")
-    except mysql.connector.Error as e:
+    except pymysql.Error as e:
         print(f"{current_time} 共 {line_count} 行数据, {process_type}时发生异常: {str(e)}")
     finally:
         # 关闭游标和连接
@@ -255,7 +254,7 @@ def multicast_udpxy():
                 start_index += 1
             # 插入udp代理至数据库
             process_udpxys(1, udpxy_insert_list)
-    except mysql.connector.Error as e:
+    except pymysql.Error as e:
         print(f"{current_time} 执行数据库操作时, 发生异常: {str(e)}")
     finally:
         # 关闭游标和连接
@@ -531,7 +530,7 @@ def multicast_channel():
             
             # 更新组播信息至数据库
             process_multicast(multicast_update_list)
-    except mysql.connector.Error as e:
+    except pymysql.Error as e:
         print(f"{current_time} 执行数据库操作时, 发生异常: {str(e)}")
     finally:
         # 关闭游标和连接
@@ -557,7 +556,7 @@ def main_function():
         
         # 组播频道解析
         multicast_channel()
-    except mysql.connector.Error as e:
+    except pymysql.Error as e:
         print(f"{current_time} 执行数据库操作时, 发生异常: {str(e)}")
     finally:
         # 关闭游标和连接

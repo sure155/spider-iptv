@@ -9,12 +9,11 @@ import json
 import subprocess
 import tools
 import urllib.parse
-import mysql.connector
+import pymysql
 from queue import Queue
 from datetime import datetime, timedelta
 from bs4 import BeautifulSoup
 from urllib.parse import urlparse, parse_qs
-from mysql.connector import pooling
 from requests.exceptions import RequestException
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -41,7 +40,7 @@ def process_hotels(data_list):
         cursor.executemany(insert_sql, data_list)
         cnx.commit()
         print(f"{current_time} 共 {line_count} 行数据, 批量地址入库提交成功")
-    except mysql.connector.Error as e:
+    except pymysql.Error as e:
         print(f"{current_time} 共 {line_count} 行数据, 插入数据时发生异常: {str(e)}")
     finally:
         # 关闭游标和连接
@@ -64,7 +63,7 @@ def process_channels(data_list):
         cursor.executemany(insert_sql, data_list)
         cnx.commit()
         print(f"{current_time} 共 {line_count} 行数据, 批量地址入库提交成功")
-    except mysql.connector.Error as e:
+    except pymysql.Error as e:
         print(f"{current_time} 共 {line_count} 行数据, 插入数据时发生异常: {str(e)}")
     finally:
         # 关闭游标和连接
@@ -187,7 +186,7 @@ def process_scan_ip(data_queue, thread_id):
                     print(f"{current_time} 更新，有效IP地址：{ip}:{port}")
                 else:
                     print(f"{current_time} 弃用，无效IP地址：{ip}:{port}")
-            except mysql.connector.Error as e:
+            except pymysql.Error as e:
                 print(f"{current_time} 执行数据库操作时, 发生异常: {str(e)}")
             finally:
                 # 关闭游标和连接
@@ -293,7 +292,7 @@ def gyssi_hotels():
         
         # 插入酒店源至数据库
         process_hotels(hotel_list)
-    except mysql.connector.Error as e:
+    except pymysql.Error as e:
         print(f"{current_time} 执行数据库操作时, 发生异常: {str(e)}")
     finally:
         # 关闭游标和连接
@@ -392,7 +391,7 @@ def internet_hotels():
                     number += 1
         # 插入酒店源至数据库
         process_hotels(hotel_list)
-    except mysql.connector.Error as e:
+    except pymysql.Error as e:
         print(f"{current_time} 执行数据库操作时, 发生异常: {str(e)}")
     finally:
         # 关闭游标和连接
@@ -518,7 +517,7 @@ def spider_sources():
                 page += 1
             # 插入频道至数据库
             process_channels(data_list)
-    except mysql.connector.Error as e:
+    except pymysql.Error as e:
         print(f"{current_time} 执行数据库操作时, 发生异常: {str(e)}")
     finally:
         # 关闭游标和连接
@@ -575,7 +574,7 @@ def sweep_hotels():
                     # 启动线程池
                     for i in range(queues_count):
                         executor.submit(process_scan_ip, data_queues[i], i)
-    except mysql.connector.Error as e:
+    except pymysql.Error as e:
         print(f"{current_time} 执行数据库操作时, 发生异常: {str(e)}")
     finally:
         # 关闭游标和连接
@@ -714,7 +713,7 @@ def parse_hotels():
                 cnx.commit()
             except (json.JSONDecodeError, requests.RequestException) as e:
                 print(f"{current_time} 酒店源解析处理异常，酒店信息：{hotel}")
-    except mysql.connector.Error as e:
+    except pymysql.Error as e:
         print(f"{current_time} 执行数据库操作时, 发生异常: {str(e)}")
     finally:
         # 关闭游标和连接
@@ -745,7 +744,7 @@ def main_function():
         # 3/解析酒店资源
         parse_hotels()
         
-    except mysql.connector.Error as e:
+    except pymysql.Error as e:
         print(f"{current_time} 执行数据库操作时, 发生异常: {str(e)}")
     finally:
         # 关闭游标和连接
