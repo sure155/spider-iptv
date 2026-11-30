@@ -5,15 +5,9 @@ from datetime import datetime
 from bs4 import BeautifulSoup
 from mysql.connector import pooling
 
-# 创建连接池
-connection_pool = mysql.connector.pooling.MySQLConnectionPool(
-    pool_name="iptv_pool",
-    pool_size=5,
-    host='192.168.199.119',
-    user='iptv',
-    password='iptv',
-    database='iptv'
-)
+# 创建连接池（收敛到 config，可用环境变量覆盖）
+from config import make_pool
+connection_pool = make_pool(pool_size=5)
 
 def source_download():
     # 获取当前时间

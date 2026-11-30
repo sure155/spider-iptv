@@ -12,15 +12,9 @@ from datetime import datetime, timedelta
 from timeout_decorator import timeout, TimeoutError
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-# 创建连接池
-connection_pool = mysql.connector.pooling.MySQLConnectionPool(
-    pool_name="iptv_pool",
-    pool_size=10,
-    host='192.168.199.119',
-    user='iptv',
-    password='iptv',
-    database='iptv'
-)
+# 创建连接池（收敛到 config，可用环境变量覆盖）
+from config import make_pool
+connection_pool = make_pool(pool_size=10)
 
 def process_channels(data_list):
     # 获取当前时间
@@ -118,8 +112,9 @@ def process_channels_speeds(data_queue, thread_id):
             cursor.executemany(update_hotel, update_list)
             # 提交数据库事务
             cnx.commit()
+            batch_count = len(update_list)
             update_list = []
-            print(f"{current_time} 共 {len(update_list)} 行数据, 批量速度修改提交成功")
+            print(f"{current_time} 共 {batch_count} 行数据, 批量速度修改提交成功")
         
         # 标记任务完成
         data_queue.task_done()
@@ -229,6 +224,7 @@ def internet_lives():
             frame = 25
             # 初始化集合数据
             data_list = []
+            seen_keys = set()
             trans_count = 0
             for line in file:
                 # 获取当前时间
@@ -257,10 +253,11 @@ def internet_lives():
                     # 获取频道名称
                     m3u8_name = category[0]
                     data_info = (m3u8_name, m3u8_link)
-                    if not any(info[:2] == data_info[:2] for info in data_list):
+                    if data_info not in seen_keys:
                         # 将数据添加到列表
                         channel_info = (m3u8_name, m3u8_link, category_type, width, height, frame, speed, sign)
                         data_list.append(channel_info)
+                        seen_keys.add(data_info)
                         print(f"{current_time} 第{number+1}条数据，频道名称：{m3u8_name}，频道类型: {category_type}，频道地址: {m3u8_link}")
                         '''
                         if 'http://lives.taoiptv.com' in m3u8_link:
